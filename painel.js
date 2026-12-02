@@ -1253,6 +1253,30 @@ el.addEventListener('click', () => { fechado = slot(); confere(); });
 confere(); setInterval(confere, 30000);
 })();
 (() => {
+// Ampulheta do café: dos 10 aos 15 minutos da pausa (horas pares) o widget mostra a ampulheta pixelada. A areia cai em 1 minuto (a cada minuto do relógio) e ela vira, 5 vezes até o fim.
+// Para testar: ?ampulheta mostra na hora (com a areia no ritmo do minuto do relógio).
+const el = document.getElementById('cl-amp'), cv = document.getElementById('cl-amp-c'), tx = document.getElementById('cl-amp-t'); if (!el || !cv) return;
+const forca = /[?&]ampulheta(=|&|$)/.test(location.search), N = 29, QUEDA = 20, VIRA_S = 54; // 29 quadros: 0 a 19 a areia cai, 20 a 28 ela vira
+const sp = new Image(); sp.src = 'icones/ampulheta.png?v=' + (window.PAINEL_VERSAO || '1');
+const g = cv.getContext('2d'); g.imageSmoothingEnabled = false;
+let fechado = '', tm = 0;
+const slot = () => { const d = new Date(); return d.toDateString() + '-' + d.getHours(); };
+const quadro = (s) => s < VIRA_S ? Math.min(QUEDA - 1, Math.floor(s / VIRA_S * QUEDA)) : QUEDA + Math.min(N - QUEDA - 1, Math.floor((s - VIRA_S) / (60 - VIRA_S) * (N - QUEDA)));
+const desenha = () => {
+const d = new Date(), s = d.getSeconds() + d.getMilliseconds() / 1000;
+if (sp.complete && sp.naturalWidth) { g.clearRect(0, 0, 21, 21); g.drawImage(sp, quadro(s) * 21, 0, 21, 21, 0, 0, 21, 21); }
+const falta = forca ? 0 : 14 - d.getMinutes(); tx.textContent = forca ? 'Cada queda de areia = 1 minuto' : (falta > 0 ? 'Faltam ' + falta + ' min para o café acabar' : 'Último minuto do café');
+};
+const confere = () => {
+const d = new Date(), vez = forca || (d.getHours() % 2 === 0 && d.getMinutes() >= 10 && d.getMinutes() < 15);
+const on = vez && fechado !== slot(); el.classList.toggle('on', on); el.setAttribute('aria-hidden', String(!on)); el.tabIndex = on ? 0 : -1;
+clearInterval(tm); if (on) { desenha(); tm = setInterval(desenha, 250); }
+};
+el.addEventListener('click', () => { fechado = slot(); confere(); });
+sp.addEventListener('load', desenha);
+confere(); setInterval(confere, 15000);
+})();
+(() => {
 // Fim do expediente: às 19h, durante 15 minutos, o widget do tempo mostra GAME OVER (na sexta, SEXTOU!). Toque para dispensar.
 // Para testar: ?fim mostra GAME OVER e ?sexta mostra SEXTOU! na hora.
 const a = document.getElementById('cl-fim'), b = document.getElementById('cl-sexta'); if (!a || !b) return;

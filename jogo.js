@@ -258,49 +258,7 @@ const arvTam = (t) => { const im = IM.arv[0]; return im && im.naturalWidth ? [im
 const arvAnda = (v, dt) => { if (!arvO) return; arvO.x -= v * dt * (arvO.tipo === 'fundo' ? 0.6 : 1); if (arvO.tipo === 'chao' && !arvO.cor && arvO.x + arvTam('chao')[0] / 2 < player.x + player.w / 2) arvO.cor = true; /* árvore que o cachorro já passou fica colorida, como as pedras */ if (arvO.x < -400) { arvO = null; arvEm = 2 + Math.random() * 5; } };
 const arvNasce = (dt) => { if (arvO) return; arvEm -= dt; if (arvEm > 0) return; const t = arvTipo; arvTipo = t === 'chao' ? 'fundo' : 'chao'; const [aw] = arvTam(t); if (!aw) return; if (t === 'chao') arvO = { tipo: t, x: W + 40, v: fase % 3 }; else { const xm = matoX + Math.ceil((W + aw / 2 - 300 - matoX) / MATO_P) * MATO_P; arvO = { tipo: t, x: xm + 300 - aw / 2, v: fase % 3 }; } }; // árvore: aparece junto de uma moita a cada 2 moitas; ARV_U = tamanho de cada quadradinho
 const MATO_W = 330, MATO_H = 330 * 13 / 91, MATO_P = 560; // moita ao fundo: largura, altura e distância entre uma e outra
-
-// ---------- borboletas: 1 ou 2 voltinhas perto das moitas do fundo (teste); andam com a moita, esvoaçam em laços e depois vão embora ----------
-let bors = [], borEm = 3;
-const BOR_COR = [['#ffd23f', '#e8890c'], ['#7fd1ff', '#2b7fd6'], ['#ffffff', '#c9d3e0'], ['#ff9ec7', '#d9467f']]; // [asa clara, asa escura]
-const borNova = (hx, hy, cor, vida) => ({ hx, hy, x: hx + (Math.random() - 0.5) * 30, y: hy + (Math.random() - 0.5) * 20, vx: 0, vy: 0, ax: hx, ay: hy, tAlvo: 0, t: Math.random() * 9, cor, vida, saindo: false, a: 0 });
-const borPasso = (dt, vv) => {
-  const dx = vv * 0.6 * dt, cy = chaoY();
-  if (!bors.length) {
-    borEm -= dt; if (borEm > 0 || !W) return;
-    const cand = []; for (let x = matoX - MATO_P; x < W + MATO_W; x += MATO_P) { const c = x + MATO_W / 2; if (c > 80 && c < W - 80) cand.push(c); }
-    if (!cand.length) { borEm = 1; return; }
-    const hx = cand[Math.floor(Math.random() * cand.length)] + (Math.random() - 0.5) * 80, hy = cy - MATO_H * 0.9, vida = 9 + Math.random() * 8, cor = BOR_COR[Math.floor(Math.random() * BOR_COR.length)];
-    bors.push(borNova(hx, hy, cor, vida)); if (Math.random() < 0.45) bors.push(borNova(hx + 26, hy - 8, BOR_COR[Math.floor(Math.random() * BOR_COR.length)], vida + 1));
-    return;
-  }
-  for (const b of bors) {
-    b.hx -= dx; b.ax -= dx; b.x -= dx; b.t += dt; b.vida -= dt;
-    if (b.vida < 0) b.saindo = true;
-    b.a = b.saindo ? Math.max(0, b.a - dt * 0.8) : Math.min(1, b.a + dt * 1.5);
-    b.tAlvo -= dt; // novo ponto de pouso a cada 0,5 a 1,2 s: o voo faz laços curtos, sobe e desce
-    if (b.tAlvo <= 0) { b.tAlvo = 0.5 + Math.random() * 0.7; b.ax = b.hx + (Math.random() - 0.5) * 120; b.ay = b.hy + (Math.random() - 0.5) * 46 - (b.saindo ? 40 : 0); }
-    if (b.saindo) { b.ax += dt * 60; b.ay -= dt * 18; }
-    b.vx += (b.ax - b.x) * 5 * dt; b.vy += (b.ay - b.y) * 5 * dt; const am = Math.exp(-2.4 * dt); b.vx *= am; b.vy *= am; // mola amortecida: arranca e freia suave
-    b.x += b.vx * dt; b.y += b.vy * dt + Math.sin(b.t * 9) * 14 * dt; // balanço de cima a baixo a cada batida
-  }
-  bors = bors.filter((b) => b.a > 0 || !b.saindo);
-  if (!bors.length) borEm = 6 + Math.random() * 8;
-};
-const borDesenha = () => {
-  const k = faixa(0.35, 0.7);
-  for (const b of bors) {
-    const u = 3, f = Math.abs(Math.cos(b.t * 8 * Math.PI)), lar = f > 0.66 ? 3 : f > 0.3 ? 2 : 1; // batida de asa: aberta, meio, fechada
-    const claro = noite ? mistura('#8b9bb3', b.cor[0], k) : b.cor[0], escuro2 = noite ? mistura('#5a6678', b.cor[1], k) : b.cor[1];
-    const x0 = Math.round(b.x / u) * u, y0 = Math.round(b.y / u) * u;
-    cx.globalAlpha = b.a;
-    for (const lado of [-1, 1]) for (let i = 0; i < lar; i++) { // asa de cima (2 de altura, clara) e de baixo (1, escura), de cada lado do corpo
-      const ax = lado < 0 ? x0 - u / 2 - (i + 1) * u : x0 + u / 2 + i * u;
-      cx.fillStyle = claro; cx.fillRect(ax, y0 - 2 * u, u, 2 * u); cx.fillStyle = escuro2; cx.fillRect(ax, y0, u, i < 2 ? u : 0);
-    }
-    cx.fillStyle = '#2a2a33'; cx.fillRect(x0 - u / 2, y0 - u, u, 3 * u); // corpo
-    cx.globalAlpha = 1;
-  }
-};const AFUNDA = 7; // quanto os desenhos entram na grama (para não flutuar)
+const AFUNDA = 7; // quanto os desenhos entram na grama (para não flutuar)
 const PASSO = 3; // distância por quadro (a 430 de velocidade = 10 quadros/s, como no GIF)
 const GRAV = 2600, PULO = 880;
 // nuvens de tamanhos variados (pequenas, médias, grandes e bem grandes), bem espaçadas e aleatórias
@@ -312,7 +270,7 @@ const novaNuvem = (x) => {
 };
 let fantLib = 0, trenoLib = 0;
 const reinicia = () => {
-  fantLib = 0; trenoLib = 0; neveT = 0; if (neveLv) { neveLv = 0; neveAtualiza(); } chReset(); bors = []; borEm = 3; vidas = 3; VMAX = 3; papaiJa = false; papaiFeito = false; hoT = 0; invul = 0; voam = []; curaT = 0; burst = null; poeira = []; folhas = []; mor = null; morEm = 5 + Math.random() * 5; acel = 1; alvoAcel = 1; player.x = 90; vel = 430; dist = PORTAL_PTS * FASE0; matoX = 0; arvO = { tipo: 'chao', x: 600, v: FASE0 % 3 }; arvEm = 0; arvTipo = 'fundo'; obst = []; chaoX = 0; prox = 900; fase = FASE0; noite = true; aplicaTema(); espelho = FASE0 % 2 === 1; portal = null; avisoFase = 0; balao = null; balaoEm = 6 + Math.random() * 6; decoX = 0; ave = null; aveEm = 10 + Math.random() * 8;
+  fantLib = 0; trenoLib = 0; neveT = 0; if (neveLv) { neveLv = 0; neveAtualiza(); } chReset(); vidas = 3; VMAX = 3; papaiJa = false; papaiFeito = false; hoT = 0; invul = 0; voam = []; curaT = 0; burst = null; poeira = []; folhas = []; mor = null; morEm = 5 + Math.random() * 5; acel = 1; alvoAcel = 1; player.x = 90; vel = 430; dist = PORTAL_PTS * FASE0; matoX = 0; arvO = { tipo: 'chao', x: 600, v: FASE0 % 3 }; arvEm = 0; arvTipo = 'fundo'; obst = []; chaoX = 0; prox = 900; fase = FASE0; noite = true; aplicaTema(); espelho = FASE0 % 2 === 1; portal = null; avisoFase = 0; balao = null; balaoEm = 6 + Math.random() * 6; decoX = 0; ave = null; aveEm = 10 + Math.random() * 8;
   nuvensF = []; let nx = -Math.random() * 200;
   while (nx < W * 1.4) { const n = novaNuvem(nx); nuvensF.push(n); nx += n.w + 150 + Math.random() * 450; }
   player.y = chaoY() - player.h; player.vy = 0; player.noChao = true;
@@ -472,7 +430,7 @@ const passo = (agora) => {
     vel = Math.min(1040 + 80 * fase, vel + (14 + 3 * fase) * dt);
     acel += (alvoAcel - acel) * Math.min(1, 4 * dt); const v = vel * acel; player.x = 90 + (acel - 1) * 90; // acelerar: o cachorro corre mais e avança na tela; frear: recua
     dist += v * dt / 14;
-    chaoX = (chaoX - v * dt) % CHAO_W; matoX = (matoX - v * dt * 0.6) % MATO_P; borPasso(dt, v); arvAnda(v, dt); arvNasce(dt); decoX = (decoX - v * dt * 0.8) % DECO_P;
+    chaoX = (chaoX - v * dt) % CHAO_W; matoX = (matoX - v * dt * 0.6) % MATO_P; arvAnda(v, dt); arvNasce(dt); decoX = (decoX - v * dt * 0.8) % DECO_P;
     player.vy += GRAV * dt; player.y += player.vy * dt;
     const solo = chaoY() - player.h;
     if (player.y >= solo) { if (!player.noChao && player.vy > 250) { sopra(player.x + 25, chaoY() + 2, 4, 1.2); sopra(player.x + 85, chaoY() + 2, 3, 0.8); } player.y = solo; player.vy = 0; player.noChao = true; }
@@ -523,7 +481,7 @@ const passo = (agora) => {
       }
     }
   }
-  if (estado === 'portal') { if (ave && !ave.rock) ave.x -= vel * dt; chaoX = (chaoX - vel * dt) % CHAO_W; matoX = (matoX - vel * dt * 0.6) % MATO_P; borPasso(dt, vel); arvAnda(vel, dt); decoX = (decoX - vel * dt * 0.8) % DECO_P; }
+  if (estado === 'portal') { if (ave && !ave.rock) ave.x -= vel * dt; chaoX = (chaoX - vel * dt) % CHAO_W; matoX = (matoX - vel * dt * 0.6) % MATO_P; arvAnda(vel, dt); decoX = (decoX - vel * dt * 0.8) % DECO_P; }
   if (avisoFase > 0) avisoFase -= dt;
   chPasso(dt);
   if (estado === 'jogando' || estado === 'portal') {
@@ -639,7 +597,6 @@ const desenha = () => {
   // moitas ao fundo (andam mais devagar que o chão)
   for (let x = matoX - MATO_P; x < W + MATO_W; x += MATO_P) dCor(IM.mato, faixa(0.35, 0.7), x, cy - MATO_H + 4, MATO_W, MATO_H);
   for (let x = chaoX - CHAO_W; x < W; x += CHAO_W) dCor(IM.chao, faixa(0.55, 0.9), Math.round(x), cy, CHAO_W + 1, CHAO_H);
-  borDesenha(); // borboletas perto das moitas do fundo
   nevePegasDesenha(); // pegadas do cachorro na neve
   // árvore em pé na grama, na frente das moitas
   if (arvO && arvO.tipo === 'chao') { const ai = IM.arv[arvO.v], [aw, ah] = arvTam('chao'); if (ai && ai.complete && ai.naturalWidth) { if (arvO.cor) cx.drawImage(ai, Math.round(arvO.x), Math.round(cy + 2 - ah), aw, ah); else dCor(ai, faixa(0.55, 0.9), Math.round(arvO.x), Math.round(cy + 2 - ah), aw, ah); } }

@@ -1263,20 +1263,31 @@ const sp = new Image(); sp.src = 'icones/ampulheta.png?v=' + (window.PAINEL_VERS
 const g = cv.getContext('2d'); g.imageSmoothingEnabled = false;
 let fechado = '';
 const slot = () => { const d = new Date(); return d.toDateString() + '-' + d.getHours(); };
-// cada grão é um quadradinho [linha, coluna] no desenho de 21 x 21: sai do alto (de baixo para cima) e se empilha embaixo (do centro para os lados)
-const ALTO = [[7, 10], [6, 10], [6, 9], [6, 11], [5, 10], [5, 9], [5, 11], [5, 8], [5, 12]];
+// 9 grãos de areia (quadradinhos [linha, coluna] no desenho de 21 x 21). Em cima eles formam um montinho assentado no funil; a cada intervalo o grão do fundo passa pelo gargalo
+// e o montinho desliza para tapar o buraco (gravidade: cai reto ou escorrega na diagonal), sem nada flutuando. Embaixo o montinho cresce do centro para os lados.
+const LARG = { 7: [7, 13], 8: [8, 12], 9: [9, 11] }; // faixa de colunas do vidro por linha (o gargalo, linhas 10 e 11, só tem a coluna 10)
+const livre = (s, r, c) => LARG[r] && c >= LARG[r][0] && c <= LARG[r][1] && !s.has(r * 100 + c);
+const gravidade = (s, k) => { // um passo: cada grão cai reto se puder, senão escorrega na diagonal; devolve false se nada mexeu
+let mexeu = false; const n = new Set(s);
+[...s].sort((x, y) => y - x).forEach((v) => { const r = Math.floor(v / 100), c = v % 100; let dest = null;
+if (livre(n, r + 1, c)) dest = [r + 1, c]; else { const lado = (k + r) % 2 ? [-1, 1] : [1, -1]; for (const d of lado) if (livre(n, r + 1, c + d)) { dest = [r + 1, c + d]; break; } }
+if (dest) { n.delete(v); n.add(dest[0] * 100 + dest[1]); mexeu = true; } });
+s.clear(); n.forEach((v) => s.add(v)); return mexeu; };
 const BAIXO = [[16, 10], [16, 9], [16, 11], [16, 8], [16, 12], [15, 10], [15, 9], [15, 11], [14, 10]];
-const DT = (T - VIRA - QUEDA) / ALTO.length; // intervalo entre um grão e outro: o último sai do alto aos 59,14 s e o de cima fica zerado
+const DT = (T - VIRA - QUEDA) / BAIXO.length; // intervalo entre os grãos: o último passa pelo gargalo aos 59,14 s
+const LINHA = []; { const s = new Set([9, 10, 11].map((c) => 900 + c).concat([8, 9, 10, 11, 12].map((c) => 800 + c), [710])); LINHA.push({ t: 0, s: new Set(s) });
+for (let k = 0; k < BAIXO.length; k++) { const t0 = (k + 1) * DT; [910, 909, 911, 810, 809, 811].some((v) => s.delete(v)); LINHA.push({ t: t0, s: new Set(s) }); for (let j = 1; j < 12 && gravidade(s, k); j++) LINHA.push({ t: t0 + j * 0.12, s: new Set(s) }); } } // linha do tempo do montinho de cima
 const pix = (r, c) => g.fillRect(c, r, 1, 1);
 const desenha = (u) => {
 if (!(sp.complete && sp.naturalWidth)) return;
 g.clearRect(0, 0, 21, 21);
 const fim = T - VIRA;
 if (u >= fim) { g.drawImage(sp, (20 + Math.min(8, Math.floor((u - fim) / VIRA * 9))) * 21, 0, 21, 21, 0, 0, 21, 21); return; } // virando (GIF original)
-g.drawImage(sp, 28 * 21, 0, 21, 21, 0, 0, 21, 21); // vidro vazio de areia (quadro 28 tem a areia do alto: apagada abaixo)
-g.fillStyle = '#fff'; ALTO.forEach(([r, c]) => pix(r, c));
-g.fillStyle = '#000';
-ALTO.forEach(([r, c], i) => { const sai = (i + 1) * DT; if (u < sai) pix(r, c); else if (u < sai + QUEDA) pix(8 + Math.min(5, Math.floor((u - sai) / QUEDA * 6)), 10); else pix(BAIXO[i][0], BAIXO[i][1]); });
+g.drawImage(sp, 28 * 21, 0, 21, 21, 0, 0, 21, 21); // vidro (o quadro 28 traz a areia do alto: apagada abaixo)
+g.fillStyle = '#fff'; [[5, 8], [5, 9], [5, 10], [5, 11], [5, 12], [6, 9], [6, 10], [6, 11], [7, 10]].forEach(([r, c]) => pix(r, c));
+g.fillStyle = '#f2a33a'; // areia cor de areia: em preto ela se confundia com as paredes do funil
+let ev = LINHA[0]; for (const e of LINHA) if (e.t <= u) ev = e; ev.s.forEach((v) => pix(Math.floor(v / 100), v % 100)); // montinho de cima
+for (let k = 0; k < BAIXO.length; k++) { const sai = (k + 1) * DT; if (u >= sai + QUEDA) pix(BAIXO[k][0], BAIXO[k][1]); else if (u >= sai) pix(10 + Math.min(5, Math.floor((u - sai) / QUEDA * 6)), 10); } // grão caindo e montinho de baixo
 };
 window.cpAmpAgora = () => { const d = new Date(), t = (d.getMinutes() * 60 + d.getSeconds() + d.getMilliseconds() / 1000) % 90; return t >= 30 ? t - 30 : -1; }; // -1 = hora da pausa; senão, segundos da ampulheta (0 a 60)
 window.cpAmpDesenha = desenha;

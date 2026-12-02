@@ -1296,7 +1296,7 @@ const desenha = (u) => {
 if (!(sp.complete && sp.naturalWidth)) return;
 g.clearRect(0, 0, 21, 21);
 const fim = T - VIRA;
-if (u >= fim) { g.drawImage(sp, (20 + Math.min(8, Math.floor((u - fim) / VIRA * 9))) * 21, 0, 21, 21, 0, 0, 21, 21); return; } // virando (GIF original)
+if (u >= fim) { const q = 20 + Math.min(8, Math.floor((u - fim) / VIRA * 9)); if (q < 27) { g.drawImage(sp, q * 21, 0, 21, 21, 0, 0, 21, 21); return; } u = 0; } // virando (GIF original, areia recolorida); nos 2 últimos quadros a areia já assentou no funil
 g.drawImage(sp, 28 * 21, 0, 21, 21, 0, 0, 21, 21); // vidro (o quadro 28 traz a areia do alto: apagada abaixo)
 g.fillStyle = '#fff'; [[5, 8], [5, 9], [5, 10], [5, 11], [5, 12], [6, 9], [6, 10], [6, 11], [7, 10]].forEach(([r, c]) => pix(r, c));
 g.fillStyle = '#f2a33a'; // areia cor de areia: em preto ela se confundia com as paredes do funil

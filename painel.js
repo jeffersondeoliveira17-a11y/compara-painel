@@ -562,7 +562,7 @@ const pinta = (c, uv) => {
 g('cl-t').textContent = Math.round(c.temperature_2m);
 // se está chovendo agora (precipitação medida), mostra chuva mesmo que o código do tempo ainda diga nublado
 const chove = (c.precipitation > 0 || c.rain > 0 || c.showers > 0) && c.weather_code < 51, cod = chove ? 61 : c.weather_code;
-g('cl-i').setAttribute('viewBox', '0 0 100 100'); g('cl-i').innerHTML = icone(cod, c.is_day === 1);
+g('cl-i').setAttribute('viewBox', '0 0 100 100'); const ico = icone(cod, c.is_day === 1); g('cl-i').innerHTML = ico; g('cl-i').dataset.mov = ico.indexOf('icones/nuvem.svg') > -1 || ico.indexOf('icones/nuvem-chuva.svg') > -1 ? 'nuvem' : ''; // nuvem sozinha (com ou sem chuva): balança o desenho todo
 const s = g('cl-s'); s.textContent = TXT(cod); s.classList.remove('erro');
 const cp = g('cp-clima'); if (cp) cp.title = TXT(cod);
 climaOk = true;

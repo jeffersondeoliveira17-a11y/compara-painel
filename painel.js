@@ -1255,7 +1255,7 @@ confere(); setInterval(confere, 500);
 })();
 (() => {
 // Ampulheta do café: durante a pausa (horas pares, 15 min), em cada minuto a pausa fica 50 s, a ampulheta aparece dos 50 aos 59 s (a areia cai e ela vira) e a pausa volta aos 59 s.
-// Para testar: ?ampulheta mostra a pausa e a ampulheta nesse ritmo, a qualquer hora.
+// Para testar: ?cafe (ou ?ampulheta) mostra a pausa e a ampulheta nesse ritmo, a qualquer hora.
 const el = document.getElementById('cl-amp'), cv = document.getElementById('cl-amp-c'); if (!el || !cv) return;
 const forca = /[?&]ampulheta(=|&|$)/.test(location.search), N = 29, QUEDA = 20, T = 9, VIRA = 7.2; // 29 quadros: 0 a 19 a areia cai (7,2 s), 20 a 28 ela vira (1,8 s)
 const sp = new Image(); sp.src = 'icones/ampulheta.png?v=' + (window.PAINEL_VERSAO || '1');

@@ -1254,24 +1254,40 @@ el.addEventListener('click', () => { fechado = slot(); window.cpCafeFechado = fe
 confere(); setInterval(confere, 500);
 })();
 (() => {
-// Ampulheta do café: durante a pausa (horas pares, 15 min) o widget alterna num ciclo de 90 s: pausa do café por 30 s, ampulheta por 60 s (a areia cai em 54 s e ela vira em 6 s), e repete.
+// Ampulheta do café: durante a pausa (horas pares, 15 min) o widget alterna num ciclo de 90 s: pausa do café por 30 s, ampulheta por 60 s, e repete.
+// Os 9 grãos de areia caem um por vez, de forma que o de cima zera aos 60 s; a virada usa os quadros do GIF original (0,36 s).
 // Para testar: ?cafe (ou ?ampulheta) mostra a pausa e a ampulheta nesse ritmo, a qualquer hora.
 const el = document.getElementById('cl-amp'), cv = document.getElementById('cl-amp-c'); if (!el || !cv) return;
-const forca = /[?&](cafe|ampulheta)(=|&|$)/.test(location.search), N = 29, QUEDA = 20, T = 60, VIRA = 54; // 29 quadros: 0 a 19 a areia cai (54 s), 20 a 28 ela vira (6 s)
+const forca = /[?&](cafe|ampulheta)(=|&|$)/.test(location.search), T = 60, VIRA = 0.36, QUEDA = 0.5; // virada: quadros 20 a 28 do GIF, 40 ms cada
 const sp = new Image(); sp.src = 'icones/ampulheta.png?v=' + (window.PAINEL_VERSAO || '1');
 const g = cv.getContext('2d'); g.imageSmoothingEnabled = false;
 let fechado = '';
 const slot = () => { const d = new Date(); return d.toDateString() + '-' + d.getHours(); };
-const quadro = (u) => u < VIRA ? Math.min(QUEDA - 1, Math.floor(u / VIRA * QUEDA)) : QUEDA + Math.min(N - QUEDA - 1, Math.floor((u - VIRA) / (T - VIRA) * (N - QUEDA)));
+// cada grão é um quadradinho [linha, coluna] no desenho de 21 x 21: sai do alto (de baixo para cima) e se empilha embaixo (do centro para os lados)
+const ALTO = [[7, 10], [6, 10], [6, 9], [6, 11], [5, 10], [5, 9], [5, 11], [5, 8], [5, 12]];
+const BAIXO = [[16, 10], [16, 9], [16, 11], [16, 8], [16, 12], [15, 10], [15, 9], [15, 11], [14, 10]];
+const DT = (T - VIRA - QUEDA) / ALTO.length; // intervalo entre um grão e outro: o último sai do alto aos 59,14 s e o de cima fica zerado
+const pix = (r, c) => g.fillRect(c, r, 1, 1);
+const desenha = (u) => {
+if (!(sp.complete && sp.naturalWidth)) return;
+g.clearRect(0, 0, 21, 21);
+const fim = T - VIRA;
+if (u >= fim) { g.drawImage(sp, (20 + Math.min(8, Math.floor((u - fim) / VIRA * 9))) * 21, 0, 21, 21, 0, 0, 21, 21); return; } // virando (GIF original)
+g.drawImage(sp, 28 * 21, 0, 21, 21, 0, 0, 21, 21); // vidro vazio de areia (quadro 28 tem a areia do alto: apagada abaixo)
+g.fillStyle = '#fff'; ALTO.forEach(([r, c]) => pix(r, c));
+g.fillStyle = '#000';
+ALTO.forEach(([r, c], i) => { const sai = (i + 1) * DT; if (u < sai) pix(r, c); else if (u < sai + QUEDA) pix(8 + Math.min(5, Math.floor((u - sai) / QUEDA * 6)), 10); else pix(BAIXO[i][0], BAIXO[i][1]); });
+};
 window.cpAmpAgora = () => { const d = new Date(), t = (d.getMinutes() * 60 + d.getSeconds() + d.getMilliseconds() / 1000) % 90; return t >= 30 ? t - 30 : -1; }; // -1 = hora da pausa; senão, segundos da ampulheta (0 a 60)
+window.cpAmpDesenha = desenha;
 const confere = () => {
 const d = new Date(), vez = forca || (d.getHours() % 2 === 0 && d.getMinutes() < 15), u = window.cpAmpAgora();
 const on = vez && u >= 0 && fechado !== slot() && window.cpCafeFechado !== slot();
-if (on && sp.complete && sp.naturalWidth) { g.clearRect(0, 0, 21, 21); g.drawImage(sp, quadro(u) * 21, 0, 21, 21, 0, 0, 21, 21); }
+if (on) desenha(u);
 el.classList.toggle('on', on); el.setAttribute('aria-hidden', String(!on)); el.tabIndex = on ? 0 : -1;
 };
 el.addEventListener('click', () => { fechado = slot(); window.cpCafeFechado = fechado; confere(); });
-confere(); setInterval(confere, 250);
+confere(); setInterval(confere, 100);
 })();
 (() => {
 // Fim do expediente: às 19h, durante 15 minutos, o widget do tempo mostra GAME OVER (na sexta, SEXTOU!). Toque para dispensar.

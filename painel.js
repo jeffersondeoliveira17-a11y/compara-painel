@@ -1247,30 +1247,31 @@ let fechado = '';
 const slot = () => { const d = new Date(); return d.toDateString() + '-' + d.getHours(); };
 const confere = () => {
 const d = new Date(), vez = forca || (d.getHours() % 2 === 0 && d.getMinutes() < 15);
-const sg = d.getSeconds(), amp = sg >= 50 && sg < 59; // dos 50 aos 59 s de cada minuto a ampulheta toma o lugar da pausa
+const amp = window.cpAmpAgora ? window.cpAmpAgora() >= 0 : false; // a ampulheta toma o lugar da pausa 60 s a cada 90 s
 const on = vez && !amp && fechado !== slot(); el.classList.toggle('on', on); el.setAttribute('aria-hidden', String(!on)); el.tabIndex = on ? 0 : -1;
 };
 el.addEventListener('click', () => { fechado = slot(); window.cpCafeFechado = fechado; confere(); });
 confere(); setInterval(confere, 500);
 })();
 (() => {
-// Ampulheta do café: durante a pausa (horas pares, 15 min), em cada minuto a pausa fica 50 s, a ampulheta aparece dos 50 aos 59 s (a areia cai e ela vira) e a pausa volta aos 59 s.
+// Ampulheta do café: durante a pausa (horas pares, 15 min) o widget alterna num ciclo de 90 s: pausa do café por 30 s, ampulheta por 60 s (a areia cai em 54 s e ela vira em 6 s), e repete.
 // Para testar: ?cafe (ou ?ampulheta) mostra a pausa e a ampulheta nesse ritmo, a qualquer hora.
 const el = document.getElementById('cl-amp'), cv = document.getElementById('cl-amp-c'); if (!el || !cv) return;
-const forca = /[?&](cafe|ampulheta)(=|&|$)/.test(location.search), N = 29, QUEDA = 20, T = 9, VIRA = 7.2; // 29 quadros: 0 a 19 a areia cai (7,2 s), 20 a 28 ela vira (1,8 s)
+const forca = /[?&](cafe|ampulheta)(=|&|$)/.test(location.search), N = 29, QUEDA = 20, T = 60, VIRA = 54; // 29 quadros: 0 a 19 a areia cai (54 s), 20 a 28 ela vira (6 s)
 const sp = new Image(); sp.src = 'icones/ampulheta.png?v=' + (window.PAINEL_VERSAO || '1');
 const g = cv.getContext('2d'); g.imageSmoothingEnabled = false;
 let fechado = '';
 const slot = () => { const d = new Date(); return d.toDateString() + '-' + d.getHours(); };
 const quadro = (u) => u < VIRA ? Math.min(QUEDA - 1, Math.floor(u / VIRA * QUEDA)) : QUEDA + Math.min(N - QUEDA - 1, Math.floor((u - VIRA) / (T - VIRA) * (N - QUEDA)));
+window.cpAmpAgora = () => { const d = new Date(), t = (d.getMinutes() * 60 + d.getSeconds() + d.getMilliseconds() / 1000) % 90; return t >= 30 ? t - 30 : -1; }; // -1 = hora da pausa; senão, segundos da ampulheta (0 a 60)
 const confere = () => {
-const d = new Date(), s = d.getSeconds() + d.getMilliseconds() / 1000, vez = forca || (d.getHours() % 2 === 0 && d.getMinutes() < 15);
-const on = vez && s >= 50 && s < 59 && fechado !== slot() && window.cpCafeFechado !== slot();
-if (on && sp.complete && sp.naturalWidth) { g.clearRect(0, 0, 21, 21); g.drawImage(sp, quadro(s - 50) * 21, 0, 21, 21, 0, 0, 21, 21); }
+const d = new Date(), vez = forca || (d.getHours() % 2 === 0 && d.getMinutes() < 15), u = window.cpAmpAgora();
+const on = vez && u >= 0 && fechado !== slot() && window.cpCafeFechado !== slot();
+if (on && sp.complete && sp.naturalWidth) { g.clearRect(0, 0, 21, 21); g.drawImage(sp, quadro(u) * 21, 0, 21, 21, 0, 0, 21, 21); }
 el.classList.toggle('on', on); el.setAttribute('aria-hidden', String(!on)); el.tabIndex = on ? 0 : -1;
 };
 el.addEventListener('click', () => { fechado = slot(); window.cpCafeFechado = fechado; confere(); });
-confere(); setInterval(confere, 150);
+confere(); setInterval(confere, 250);
 })();
 (() => {
 // Fim do expediente: às 19h, durante 15 minutos, o widget do tempo mostra GAME OVER (na sexta, SEXTOU!). Toque para dispensar.

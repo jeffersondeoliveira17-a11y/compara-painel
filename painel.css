@@ -519,7 +519,6 @@ body{padding:0!important;background:var(--color-panel,#f5f5f5)}
 /* área de trabalho (etiqueta, título, frase e tarefas) 16px mais baixa, até o guia verde horizontal */
 @media (min-width:901px){ #cp-oi .cp-oi-t{padding-top:16.4px;box-sizing:border-box} }
 
-/* ampulheta do café: nos últimos 5 minutos da pausa, a areia cai em 1 minuto e a ampulheta vira */
-.cp-clima .cl-amp{justify-content:center;gap:6px;padding:10px 12px}
-.cl-amp canvas{flex:1 1 0;min-height:0;width:auto;max-width:100%;aspect-ratio:1;image-rendering:pixelated}
-.cl-amp span{font-size:12px;font-weight:600;letter-spacing:.05em;color:#fff;flex:none}
+/* ampulheta do café: aparece 60 s a cada ciclo (a areia cai e ela vira); o desenho é sempre quadrado, do tamanho do widget */
+.cp-clima .cl-amp{justify-content:center;align-items:center;padding:0;container-type:size}
+.cl-amp canvas{flex:none;display:block;width:min(80cqw,80cqh);height:min(80cqw,80cqh);image-rendering:pixelated}

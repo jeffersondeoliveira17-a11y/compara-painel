@@ -522,3 +522,10 @@ body{padding:0!important;background:var(--color-panel,#f5f5f5)}
 /* ampulheta do café: aparece 60 s a cada ciclo (a areia cai e ela vira); o desenho é sempre quadrado, do tamanho do widget */
 .cp-clima .cl-amp{justify-content:center;align-items:center;padding:0;container-type:size}
 .cl-amp canvas{flex:none;display:block;width:min(80cqw,80cqh);height:min(80cqw,80cqh);image-rendering:pixelated}
+
+/* frase do cabeçalho: quebra equilibrada e carrossel vertical (a frase desce e a próxima entra de cima) */
+.cp-oi #cp-oi-frase{display:grid;overflow:hidden;text-wrap:balance}
+#cp-oi-frase .fr-t{grid-area:1/1;text-wrap:balance;transition:transform .7s cubic-bezier(.6,0,.2,1),opacity .7s ease}
+#cp-oi-frase .fr-t.fr-ent{transform:translateY(-110%);opacity:0}
+#cp-oi-frase .fr-t.fr-sai{transform:translateY(110%);opacity:0}
+@media (prefers-reduced-motion:reduce){#cp-oi-frase .fr-t{transition:none}}

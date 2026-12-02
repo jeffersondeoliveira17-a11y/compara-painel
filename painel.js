@@ -654,8 +654,22 @@ const CH = 'cp-frases-local';
 let itens = [], saudacao = PADRAO_SAUD, modo = 'carregando', mcp = null, editando = null, tAviso = 0;
 
 const dia = () => { const d = new Date(); return Math.floor(new Date(d.getFullYear(), d.getMonth(), d.getDate()) / 864e5); };
-const indiceHoje = () => (itens.length ? dia() % itens.length : -1);
-const mostra = () => { const i = indiceHoje(); alvo.textContent = i >= 0 ? itens[i].texto : PADRAO; if (nomeEl) nomeEl.textContent = saudacao; };
+const TROCA_MS = 120000; // a frase muda a cada 2 minutos (pelo relógio, igual em todas as abas)
+const indiceHoje = () => (itens.length ? Math.floor(Date.now() / TROCA_MS) % itens.length : -1);
+// quebra bonita: palavras de 1 ou 2 letras (e, a, o, de, da...) grudam na seguinte, e a última palavra gruda na anterior, para não sobrar letra solta no fim ou no começo da linha
+const bonita = (t) => String(t).split('\n').map((l) => l.replace(/(^|\s)([^\s]{1,2}) (?=[^\s])/g, '$1$2\u00a0').replace(/ ([^\s]{1,10})$/, '\u00a0$1')).join('\n');
+let atual = null, textoAtual = null, tLimpa = 0;
+const pinta = (texto, anima) => { // carrossel vertical: a frase velha desce e sai, a nova desce de cima e entra; o risquinho da esquerda fica parado
+const t = bonita(texto); if (t === textoAtual && atual) return; textoAtual = t;
+const n = document.createElement('span'); n.className = 'fr-t'; n.textContent = t;
+const velho = atual; atual = n;
+if (!velho || !anima || (window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches)) { alvo.textContent = ''; alvo.appendChild(n); return; }
+n.classList.add('fr-ent'); alvo.appendChild(n); void n.offsetWidth;
+velho.classList.add('fr-sai'); n.classList.remove('fr-ent');
+clearTimeout(tLimpa); tLimpa = setTimeout(() => { [...alvo.children].forEach((c) => { if (c !== atual) c.remove(); }); }, 900);
+};
+const mostra = (anima) => { const i = indiceHoje(); pinta(i >= 0 ? itens[i].texto : PADRAO, anima === true); if (nomeEl) nomeEl.textContent = saudacao; };
+setInterval(() => { if (itens.length > 1 && pop.hidden) mostra(true); }, 5000);
 const msg = (t, tipo) => { clearTimeout(tAviso); aviso.textContent = t || ''; aviso.className = 'fr-aviso' + (tipo ? ' ' + tipo : ''); if (t && tipo === 'ok') tAviso = setTimeout(() => { aviso.textContent = ''; aviso.className = 'fr-aviso'; base(); }, 2500); };
 const base = () => { if (modo === 'local') msg('O Supabase não está liberado nesta página; as frases ficam só neste navegador.'); else if (!itens.length) msg('Nenhuma frase guardada: aparece a frase padrão.'); };
 
@@ -762,7 +776,7 @@ const item = $('cp-frase-item');
 if (item) item.addEventListener('click', (e) => { e.stopPropagation(); abrir(); });
 document.addEventListener('click', () => { if (!pop.hidden) fecha(); });
 document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !pop.hidden) fecha(); });
-alvo.textContent = PADRAO;
+pinta(PADRAO, false);
 carregar();
 })();
 (() => {

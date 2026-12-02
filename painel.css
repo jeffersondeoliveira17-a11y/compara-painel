@@ -532,5 +532,5 @@ body{padding:0!important;background:var(--color-panel,#f5f5f5)}
 
 /* ícone do clima (nuvem): balanço bem suave para a direita e para a esquerda; usa a propriedade translate, que soma com os ajustes de transform existentes */
 @keyframes cl-balanco{0%{translate:-2px 0}50%{translate:20px 0}100%{translate:-2px 0}}
-.cp-clima .cl-t svg#cl-i[data-mov="nuvem"]{animation:cl-balanco 16s ease-in-out infinite} /* só nuvem: o desenho todo balança; sol e lua se mexem dentro do próprio arquivo do ícone */
+.cp-clima .cl-t svg#cl-i[data-mov="nuvem"]{animation:cl-balanco 28s ease-in-out infinite} /* só nuvem: o desenho todo balança; sol e lua se mexem dentro do próprio arquivo do ícone */
 @media (prefers-reduced-motion:reduce){.cp-clima .cl-t svg#cl-i[data-mov="nuvem"]{animation:none}}

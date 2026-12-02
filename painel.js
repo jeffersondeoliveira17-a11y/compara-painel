@@ -1268,7 +1268,7 @@ el.addEventListener('click', () => { fechado = slot(); window.cpCafeFechado = fe
 confere(); setInterval(confere, 500);
 })();
 (() => {
-// Ampulheta do café: durante a pausa (horas pares, 15 min) o widget alterna num ciclo de 90 s: pausa do café por 30 s, ampulheta por 60 s, e repete.
+// Ampulheta do café: durante a pausa (horas pares, 15 min) o widget alterna num ciclo de 150 s: pausa do café por 30 s, ampulheta por 2 minutos (cai a areia, vira, cai de novo), e repete.
 // Os 9 grãos de areia caem um por vez, de forma que o de cima zera aos 60 s; a virada usa os quadros do GIF original (0,36 s).
 // Para testar: ?cafe (ou ?ampulheta) mostra a pausa e a ampulheta nesse ritmo, a qualquer hora.
 const el = document.getElementById('cl-amp'), cv = document.getElementById('cl-amp-c'); if (!el || !cv) return;
@@ -1282,8 +1282,8 @@ const slot = () => { const d = new Date(); return d.toDateString() + '-' + d.get
 const LARG = { 7: [7, 13], 8: [8, 12], 9: [9, 11] }; // faixa de colunas do vidro por linha (o gargalo, linhas 10 e 11, só tem a coluna 10)
 const livre = (s, r, c) => LARG[r] && c >= LARG[r][0] && c <= LARG[r][1] && !s.has(r * 100 + c);
 const gravidade = (s, k) => { // um passo: cada grão cai reto se puder, senão escorrega na diagonal; devolve false se nada mexeu
-let mexeu = false; const n = new Set(s);
-[...s].sort((x, y) => y - x).forEach((v) => { const r = Math.floor(v / 100), c = v % 100; let dest = null;
+let mexeu = false; const n = new Set(s); // ordem: laterais primeiro (diagonal), assim abre-se uma covinha no meio e o topo do montinho só desce quando precisa
+[...s].sort((x, y) => Math.abs(y % 100 - 10) - Math.abs(x % 100 - 10) || y - x).forEach((v) => { const r = Math.floor(v / 100), c = v % 100; let dest = null;
 if (livre(n, r + 1, c)) dest = [r + 1, c]; else { const lado = (k + r) % 2 ? [-1, 1] : [1, -1]; for (const d of lado) if (livre(n, r + 1, c + d)) { dest = [r + 1, c + d]; break; } }
 if (dest) { n.delete(v); n.add(dest[0] * 100 + dest[1]); mexeu = true; } });
 s.clear(); n.forEach((v) => s.add(v)); return mexeu; };
@@ -1303,12 +1303,12 @@ g.fillStyle = '#f2a33a'; // areia cor de areia: em preto ela se confundia com as
 let ev = LINHA[0]; for (const e of LINHA) if (e.t <= u) ev = e; ev.s.forEach((v) => pix(Math.floor(v / 100), v % 100)); // montinho de cima
 for (let k = 0; k < BAIXO.length; k++) { const sai = (k + 1) * DT; if (u >= sai + QUEDA) pix(BAIXO[k][0], BAIXO[k][1]); else if (u >= sai) pix(10 + Math.min(5, Math.floor((u - sai) / QUEDA * 6)), 10); } // grão caindo e montinho de baixo
 };
-window.cpAmpAgora = () => { const d = new Date(), t = (d.getMinutes() * 60 + d.getSeconds() + d.getMilliseconds() / 1000) % 90; return t >= 30 ? t - 30 : -1; }; // -1 = hora da pausa; senão, segundos da ampulheta (0 a 60)
+window.cpAmpAgora = () => { const d = new Date(), t = (d.getMinutes() * 60 + d.getSeconds() + d.getMilliseconds() / 1000) % 150; return t >= 30 ? t - 30 : -1; }; // ciclo de 150 s: -1 = hora da pausa (30 s); senão, segundos da ampulheta (0 a 120: ela vira uma vez por minuto)
 window.cpAmpDesenha = desenha;
 const confere = () => {
 const d = new Date(), vez = forca || (d.getHours() % 2 === 0 && d.getMinutes() < 15), u = window.cpAmpAgora();
 const on = vez && u >= 0 && fechado !== slot() && window.cpCafeFechado !== slot();
-if (on) desenha(u);
+if (on) desenha(u % T);
 el.classList.toggle('on', on); el.setAttribute('aria-hidden', String(!on)); el.tabIndex = on ? 0 : -1;
 };
 el.addEventListener('click', () => { fechado = slot(); window.cpCafeFechado = fechado; confere(); });

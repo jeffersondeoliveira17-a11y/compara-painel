@@ -15,7 +15,7 @@
 .cp-atalhos button{display:flex;align-items:center;gap:10px;width:100%;border:0;border-top:1px solid var(--color-border-line);background:none;padding:9px 0;font:inherit;font-size:13px;color:var(--color-fg);cursor:pointer;text-align:left}.cp-atalhos i{width:14px;height:14px;border-radius:50%;flex:none}.cp-atalhos b{margin-left:auto;font-weight:400;color:var(--color-fg-muted)}
 .cp-folha{background:color-mix(in srgb, var(--color-fg) 1.5%, #fff);margin:0 -28px -32px;padding:24px 28px 32px;border-radius:26px 26px 0 0;min-height:420px}
 @media (max-width:1100px){.cp-kpis{grid-template-columns:1fr 1fr}.cp-atalhos{grid-column:1/-1}}
-.cp-head2 h1{font-family:var(--font-anthropic-sans);font-weight:500}
+.cp-head2 h1,.cp-page-head h1{font-family:var(--font-anthropic-sans);font-weight:500}
 .cp-oi #cp-oi-frase{white-space:normal;max-width:300px}
 
 /* cartões de setores no estilo da referência */

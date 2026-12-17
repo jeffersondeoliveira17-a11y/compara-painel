@@ -49,3 +49,41 @@
   const bt = $('ac-atualiza'); if (bt) bt.addEventListener('click', carrega);
   if (decodeURIComponent(location.hash || '') === '#acessos') setTimeout(carrega, 1500);
 })();
+
+// Lista de espera completa: busca, filtro Gmail, copiar e baixar CSV (so admin; vem pelo painel_sql).
+(() => {
+  const $ = (id) => document.getElementById(id);
+  let linhas = [];
+  const ehGoogle = (e) => /@(gmail|googlemail)\.com$/i.test(String(e || '').trim());
+  const quando = (s) => { const d = new Date(s); return isNaN(d) ? '' : d.toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', year: '2-digit', hour: '2-digit', minute: '2-digit' }); };
+  const visiveis = () => { const q = ($('ac-lc-busca').value || '').trim().toLowerCase(); const g = $('ac-lc-gmail').checked; return linhas.filter((x) => (!g || ehGoogle(x.email)) && (!q || (x.email || '').toLowerCase().includes(q) || (x.whatsapp || '').toLowerCase().includes(q))); };
+  const td = (tr, t, c) => { const e = document.createElement('td'); e.textContent = t == null ? '' : String(t); if (c) e.className = c; tr.appendChild(e); };
+  function desenha() {
+    const v = visiveis(); const tb = $('ac-lc-tb'); tb.innerHTML = '';
+    if (!v.length) { const tr = document.createElement('tr'); const e = document.createElement('td'); e.colSpan = 5; e.textContent = linhas.length ? 'Nenhum resultado para essa busca.' : 'Nada por aqui ainda.'; tr.appendChild(e); tb.appendChild(tr); }
+    v.forEach((x) => { const tr = document.createElement('tr'); td(tr, quando(x.criado_em)); td(tr, x.email || ''); td(tr, x.whatsapp || ''); td(tr, x.origem || ''); td(tr, !x.email ? 'sem e-mail' : ehGoogle(x.email) ? 'Sim (Gmail)' : 'Não (não é Google)'); tb.appendChild(tr); });
+    const g = linhas.filter((x) => ehGoogle(x.email)).length;
+    $('ac-lc-res').textContent = linhas.length + ' inscritos no total, ' + g + ' com Gmail. Mostrando ' + v.length + '.';
+  }
+  async function carrega() {
+    const sb = window.painelSb; if (!sb) return;
+    const { data, error } = await sb.rpc('painel_sql', { q: 'select criado_em, email, whatsapp, origem from public.lista_espera order by criado_em desc' });
+    if (error) { $('ac-lc-res').textContent = 'Não consegui ler a lista agora.'; return; }
+    linhas = data || []; desenha();
+  }
+  const baixa = () => {
+    const esc = (t) => '"' + String(t == null ? '' : t).replace(/"/g, '""') + '"';
+    const csv = '\ufeffquando,email,whatsapp,origem,gmail\n' + visiveis().map((x) => [x.criado_em, x.email, x.whatsapp, x.origem, ehGoogle(x.email) ? 'sim' : 'nao'].map(esc).join(',')).join('\n');
+    const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' })); a.download = 'lista-de-espera-compara.csv'; document.body.appendChild(a); a.click(); a.remove();
+  };
+  const copia = async () => {
+    const t = visiveis().map((x) => x.email).filter(Boolean).join('\n'); const b = $('ac-lc-copia');
+    try { await navigator.clipboard.writeText(t); b.textContent = 'Copiado!'; } catch (e) { b.textContent = 'Não deu para copiar'; }
+    setTimeout(() => { b.textContent = 'Copiar e-mails'; }, 1800);
+  };
+  if (!$('ac-lc')) return;
+  $('ac-lc-busca').addEventListener('input', desenha); $('ac-lc-gmail').addEventListener('change', desenha);
+  $('ac-lc-csv').addEventListener('click', baixa); $('ac-lc-copia').addEventListener('click', copia);
+  document.addEventListener('click', (ev) => { const a = ev.target.closest && ev.target.closest('[data-go="acessos"],#ac-atualiza'); if (a) setTimeout(carrega, 80); });
+  if (decodeURIComponent(location.hash || '') === '#acessos') setTimeout(carrega, 1600);
+})();

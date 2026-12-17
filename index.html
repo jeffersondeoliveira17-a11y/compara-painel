@@ -473,6 +473,10 @@ html.bloqueado .cp-app{display:none}
 <div class="cp-card"><h2>Top do ranking</h2><div class="cp-tablewrap"><table class="cp-table"><thead><tr><th>#</th><th>Nome</th><th>Pontos</th><th>Partidas</th></tr></thead><tbody id="ac-rank"></tbody></table></div></div>
 <div class="cp-card"><h2>Últimas inscrições</h2><div class="cp-tablewrap"><table class="cp-table"><thead><tr><th>Quando</th><th>Origem</th><th>Contato</th></tr></thead><tbody id="ac-lista"></tbody></table></div></div>
 </div>
+<div class="cp-card" id="ac-lc"><h2>Lista de espera completa</h2>
+<p class="cp-note" id="ac-lc-res">Carregando…</p>
+<div class="ac-lc-bar"><input type="search" id="ac-lc-busca" placeholder="Buscar por e-mail ou WhatsApp" aria-label="Buscar na lista de espera"><label class="ac-lc-chk"><input type="checkbox" id="ac-lc-gmail"> Só Gmail</label><button type="button" class="cp-btn" id="ac-lc-copia">Copiar e-mails</button><button type="button" class="cp-btn" id="ac-lc-csv">Baixar CSV</button></div>
+<div class="cp-tablewrap"><table class="cp-table"><thead><tr><th>Quando</th><th>E-mail</th><th>WhatsApp</th><th>Origem</th><th>Serve no Play?</th></tr></thead><tbody id="ac-lc-tb"></tbody></table></div></div>
 <div class="cp-card"><h2>E os visitantes do site?</h2><p class="cp-note">Partida é quem jogou, não quem visitou. As visitas da landing page vêm do Cloudflare Web Analytics, que não passa pelo Supabase. Veja em Cloudflare → Analytics &amp; Logs → Web Analytics → compara.app.br.</p></div>
 </section>
 <section class="cp-sec cp-page" id="usuarios" hidden="">

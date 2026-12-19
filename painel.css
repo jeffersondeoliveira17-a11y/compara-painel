@@ -556,3 +556,6 @@ body{padding:0!important;background:var(--color-panel,#f5f5f5)}
 .ac-lc-bar input[type=search]{flex:1 1 220px;min-width:0;height:40px;border:1px solid var(--color-border-line);border-radius:12px;padding:0 14px;font:inherit;font-size:14px;background:#fff;color:var(--color-fg)}
 .ac-lc-chk{display:inline-flex;align-items:center;gap:6px;font-size:13px;white-space:nowrap}
 #ac-lc .cp-tablewrap{max-height:520px;overflow:auto}
+
+/* guias do Jefferson (19/12): 24° alinhado ao texto da data e da Sensação (14px para a direita); nuvem fica onde estava */
+@media (min-width:761px){.cp-clima .cl-n{margin-left:13px}.cp-clima .cl-t svg#cl-i{margin-left:-14px}}

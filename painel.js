@@ -548,7 +548,7 @@ const IM = (n, x, y, w, h) => '<image href="icones/' + n + '.svg?v=' + (window.P
 // todos os icones cabem no mesmo retangulo (100 de largura x 74,4 de altura) com a base na mesma linha: os mais altos (chuva, tempestade) ficam menores
 // ícones com sol/lua parados e a nuvem balançando: a área do desenho é mais larga à direita (mesma escala de antes, mesma posição à esquerda)
 const IMX = (n, x, w, par) => '<image href="icones/' + n + '.svg?v=' + (window.PAINEL_VERSAO || 1) + '" x="' + x + '" y="12.8" width="' + w + '" height="74.4" preserveAspectRatio="' + (par || 'xMinYMax') + ' meet"/>';
-const IMS = { 'lua-nuvem': [3.37, 126.09], 'nuvem-sol': [0, 132.86], 'lua-nuvem-chuva': [5.4, 122.01], 'sol-nuvem-chuva': [6.71, 119.43], 'lua': [9, 100, 'xMidYMax'], 'sol': [9, 100, 'xMidYMax'] }; // lua cheia e sol sozinhos: 6 px à direita da posição original (marca do Jefferson, 19/12) // lua cheia e sol sozinhos: 36 px mais à direita (posição marcada pelo Jefferson, 19/12)
+const IMS = { 'lua-nuvem': [3.37, 126.09], 'nuvem-sol': [0, 132.86], 'lua-nuvem-chuva': [5.4, 122.01], 'sol-nuvem-chuva': [6.71, 119.43], 'lua': [38.8, 100, 'xMidYMax'], 'sol': [38.8, 100, 'xMidYMax'] }; // lua cheia e sol sozinhos: 26 px à direita da posição original (marca do Jefferson, 19/12) // lua cheia e sol sozinhos: 36 px mais à direita (posição marcada pelo Jefferson, 19/12)
 const IMF = (n) => IMS[n] ? IMX(n, IMS[n][0], IMS[n][1], IMS[n][2]) : '<image href="icones/' + n + '.svg?v=' + (window.PAINEL_VERSAO || 1) + '" x="0" y="12.8" width="100" height="74.4" preserveAspectRatio="xMidYMax meet"/>';
 const icone = (c, dia) => {
 if (c <= 1) return IMF(dia ? 'sol' : 'lua');

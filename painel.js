@@ -562,13 +562,46 @@ return IMF('nuvem');
 const TXT = (c) => c === 0 ? 'Céu limpo' : c === 1 ? 'Quase limpo' : c === 2 ? 'Parcialmente nublado' : c === 3 ? 'Nublado' : c < 50 ? 'Neblina' : c < 60 ? 'Garoa' : c < 70 ? 'Chuva' : c < 80 ? 'Neve' : c < 90 ? 'Pancadas de chuva' : 'Tempestade';
 const DIR = ['N', 'NE', 'L', 'SE', 'S', 'SO', 'O', 'NO'];
 const dec = (n, d) => Number(n).toLocaleString('pt-BR', { minimumFractionDigits: d, maximumFractionDigits: d });
+// ---- Qual é o tempo agora? Observação real dos aeroportos (METAR) vale mais que o modelo; sem ela, o modelo só vale se a chuva aparecer nos números ----
+const CEU = (cc) => (cc < 20 ? 0 : cc < 45 ? 1 : cc < 75 ? 2 : 3); // cobertura de nuvens (%) -> código do céu
+const km = (la1, lo1, la2, lo2) => { const r = Math.PI / 180, a = Math.sin((la2 - la1) * r / 2) ** 2 + Math.cos(la1 * r) * Math.cos(la2 * r) * Math.sin((lo2 - lo1) * r / 2) ** 2; return 12742 * Math.asin(Math.sqrt(a)); };
+const lerMetar = (m) => { // um relatório METAR -> o que interessa
+const raw = String(m.rawOb || ''), partes = raw.split(/\s+/);
+const tempo = partes.filter((t) => /^[-+]?(VC)?(MI|BC|PR|DR|BL|SH|TS|FZ)?(DZ|RA|SN|SG|IC|PL|GR|GS|UP|BR|FG|FU|HZ)+$/.test(t)).join(' ');
+const nuv = { SKC: 0, CLR: 0, NSC: 0, CAVOK: 0, FEW: 1, SCT: 2, BKN: 3, OVC: 4 };
+const cob = Math.max(0, ...(m.clouds || []).map((n) => (n.cover in nuv ? nuv[n.cover] : 0)), m.cover in nuv ? nuv[m.cover] : 0);
+return { lat: m.lat, lon: m.lon, ts: Number(m.obsTime), temp: m.temp, dewp: m.dewp, wspd: m.wspd, wdir: m.wdir, cob, trov: /TS/.test(tempo), chuva: /(RA|SH)/.test(tempo) && !/^VC/.test(tempo), garoa: /DZ/.test(tempo), neb: /FG/.test(tempo) };
+};
+const fundeMetar = (c, ms) => { // junta as estações perto (últimas 100 min) com pesos pelo inverso da distância ao quadrado
+const agora = Date.now() / 1000, ult = {};
+(Array.isArray(ms) ? ms : []).forEach((m) => { if (!m || typeof m.temp !== 'number' || agora - Number(m.obsTime) > 6000) return; if (!ult[m.icaoId] || Number(m.obsTime) > Number(ult[m.icaoId].obsTime)) ult[m.icaoId] = m; });
+const es = Object.values(ult).map(lerMetar).map((e) => ({ ...e, w: 1 / Math.max(5, km(-23.51, -46.88, e.lat, e.lon)) ** 2 }));
+if (!es.length) return null;
+const W = es.reduce((a, e) => a + e.w, 0), med = (f) => es.reduce((a, e) => a + f(e) * e.w, 0) / W, parte = (f) => med((e) => (f(e) ? 1 : 0));
+const T = med((e) => e.temp), Td = med((e) => (typeof e.dewp === 'number' ? e.dewp : e.temp - 8)), kmh = med((e) => (e.wspd || 0) * 1.852);
+const rh = Math.min(100, 100 * Math.exp(17.625 * Td / (243.04 + Td)) / Math.exp(17.625 * T / (243.04 + T)));
+const ev = rh / 100 * 6.105 * Math.exp(17.27 * T / (237.7 + T)), at = T + 0.33 * ev - 0.7 * (kmh / 3.6) - 4; // sensação (fórmula de Steadman)
+const r = med((e) => e.cob);
+let cod = r < 0.6 ? 0 : r < 1.4 ? 1 : r < 3 ? 2 : 3;
+if (parte((e) => e.neb) >= 0.4) cod = 45; if (parte((e) => e.garoa) >= 0.4) cod = 51; if (parte((e) => e.chuva) >= 0.4) cod = 61; if (parte((e) => e.trov) >= 0.4) cod = 95;
+const mais = es.sort((a, b) => b.w - a.w)[0], hora = new Date(Math.max(...es.map((e) => e.ts)) * 1000).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit', timeZone: 'America/Sao_Paulo' });
+return { ...c, temperature_2m: T, apparent_temperature: at, relative_humidity_2m: rh, wind_speed_10m: kmh, wind_direction_10m: typeof mais.wdir === 'number' ? mais.wdir : c.wind_direction_10m, cod, fonte: 'observado nos aeroportos de São Paulo às ' + hora };
+};
+const decideTempo = (c, ms) => { // devolve o "c" com o código final (cod) e a fonte
+const obs = fundeMetar(c, ms); if (obs) return obs;
+const prec = Math.max(c.precipitation || 0, (c.rain || 0) + (c.showers || 0)), cc = typeof c.cloud_cover === 'number' ? c.cloud_cover : null, wc = c.weather_code;
+let cod = wc;
+if (wc >= 95 && prec < 0.5) cod = cc == null ? 3 : CEU(cc); // trovoada só se a chuva aparece mesmo nos números
+else if (wc >= 51 && wc <= 82 && prec < 0.1) cod = cc == null ? 3 : CEU(cc); // chuva do modelo sem chuva medida: vale o céu
+else if (wc < 51 && prec >= 0.25) cod = 61; // chove de verdade mesmo com o código dizendo nublado
+return { ...c, cod, fonte: 'previsão do modelo' };
+};
 const pinta = (c, uv) => {
 g('cl-t').textContent = Math.round(c.temperature_2m);
-// se está chovendo agora (precipitação medida), mostra chuva mesmo que o código do tempo ainda diga nublado
-const chove = (c.precipitation > 0 || c.rain > 0 || c.showers > 0) && c.weather_code < 51, cod = chove ? 61 : c.weather_code;
+const cod = c.cod != null ? c.cod : c.weather_code; // código já decidido por decideTempo()
 g('cl-i').setAttribute('viewBox', '0 0 100 100'); const ico = icone(cod, c.is_day === 1); g('cl-i').innerHTML = ico; g('cl-i').dataset.mov = ico.indexOf('icones/nuvem.svg') > -1 || ico.indexOf('icones/nuvem-chuva.svg') > -1 ? 'nuvem' : ''; // nuvem sozinha (com ou sem chuva): balança o desenho todo
 const s = g('cl-s'); s.textContent = TXT(cod); s.classList.remove('erro');
-const cp = g('cp-clima'); if (cp) cp.title = TXT(cod);
+const cp = g('cp-clima'); if (cp) cp.title = TXT(cod) + (c.fonte ? ' · ' + c.fonte : '');
 climaOk = true;
 g('cl-d').textContent = typeof c.wind_direction_10m === 'number' ? DIR[Math.round(c.wind_direction_10m / 45) % 8] : 'Vento';
 g('cl-v').textContent = dec(c.wind_speed_10m, 1) + ' km/h';
@@ -579,19 +612,24 @@ g('cl-p').textContent = typeof c.relative_humidity_2m === 'number' ? Math.round(
 let climaOk = false;
 const carregaClima = async (quieto) => {
 quieto = quieto === true;
-const CH = 'cp-clima-cache3';
+const CH = 'cp-clima-cache4';
 try { const k = JSON.parse(localStorage.getItem(CH) || 'null'); if (k && Date.now() - k.at < 5 * 6e4) { pinta(k.c, k.uv); return; } } catch (e) { }
 let mcp = null;
 try { mcp = window.claude && window.claude.use ? await window.claude.use('mcp') : null; } catch (e) { mcp = null; }
 if (!mcp) { if (quieto && climaOk) return; g('cl-s').textContent = 'Clima indisponível aqui'; g('cl-s').classList.add('erro'); if (window.cp404) window.cp404('Clima não encontrado · toque para tentar de novo', 0, carregaClima); return; }
 try {
-const q = "select (content::json)->'current' as c, (content::json)->'hourly' as h from extensions.http_get('https://api.open-meteo.com/v1/forecast?latitude=-23.51&longitude=-46.88&current=temperature_2m,apparent_temperature,relative_humidity_2m,precipitation,rain,showers,weather_code,wind_speed_10m,wind_direction_10m,pressure_msl,is_day&hourly=uv_index&forecast_days=1&timezone=America%2FSao_Paulo');";
-const res = await mcp.callTool('Supabase', 'execute_sql', { project_id: 'ckhaolaprrtvwoadnnty', query: q }, { cache: false });
-let p = res && res.payload !== undefined ? res.payload : res;
+const q = "select (content::json)->'current' as c, (content::json)->'hourly' as h from extensions.http_get('https://api.open-meteo.com/v1/forecast?latitude=-23.51&longitude=-46.88&current=temperature_2m,apparent_temperature,relative_humidity_2m,precipitation,rain,showers,cloud_cover,weather_code,wind_speed_10m,wind_direction_10m,pressure_msl,is_day&hourly=uv_index&forecast_days=1&timezone=America%2FSao_Paulo');";
+const lePayload = (res) => { let p = res && res.payload !== undefined ? res.payload : res;
 if (p && typeof p === 'object' && typeof p.result === 'string') p = p.result;
 if (typeof p === 'string') { const f = p.lastIndexOf('</untrusted-data'), i = p.lastIndexOf('<untrusted-data-', f), j = p.indexOf('>', i); p = JSON.parse(p.slice(j + 1, f).trim()); }
-const r0 = Array.isArray(p) ? p[0] : p, c = r0.c;
-if (typeof c.temperature_2m !== 'number') throw new Error('sem dados');
+return p; };
+const qm = "select case when status = 200 and left(content, 1) = '[' then content::json end as m from extensions.http_get('https://aviationweather.gov/api/data/metar?ids=SBSP,SBMT,SBGR&format=json&hours=3');";
+const [res, resM] = await Promise.all([mcp.callTool('Supabase', 'execute_sql', { project_id: 'ckhaolaprrtvwoadnnty', query: q }, { cache: false }), mcp.callTool('Supabase', 'execute_sql', { project_id: 'ckhaolaprrtvwoadnnty', query: qm }, { cache: false }).catch(() => null)]);
+const p = lePayload(res);
+let ms = null; try { const pm = resM && lePayload(resM); const r1 = Array.isArray(pm) ? pm[0] : pm; ms = r1 && r1.m; } catch (e) { ms = null; }
+const r0 = Array.isArray(p) ? p[0] : p;
+if (typeof r0.c.temperature_2m !== 'number') throw new Error('sem dados');
+const c = decideTempo(r0.c, ms);
 let uv = null; try { const hh = r0.h, ix = Math.min(23, new Date().getHours()); if (hh && hh.uv_index) uv = hh.uv_index[ix]; } catch (e) { }
 pinta(c, uv);
 try { localStorage.setItem(CH, JSON.stringify({ at: Date.now(), c, uv })); } catch (e) { }

@@ -14,22 +14,23 @@ title: 'Indicadores da última semana',
 description: 'Última semana comparada com a anterior.',
 inputs: ['semanas'],
 fn: (semanas) => {
-if (semanas.length < 2) return [];
+if (!semanas.length) return [];
 const s = semanas.slice().sort((a, b) => String(a.semana).localeCompare(String(b.semana)));
-const at = s[s.length - 1], an = s[s.length - 2];
-const n = (v) => Number(v);
-const cpu = (r) => n(r.conferencias) / n(r.usuarios_ativos);
+const at = s[s.length - 1], an = s[s.length - 2] || { usuarios_ativos: 0, conferencias: 0, itens_conferidos: 0, divergencias: 0, cobrado_a_mais: 0 };
+const n = (v) => Number(v) || 0;
+const razao = (a, b) => (n(b) ? n(a) / n(b) : 0); // sem base de comparação (zero), a variação é 0
+const cpu = (r) => razao(r.conferencias, r.usuarios_ativos);
 return [{
 semana: at.semana,
 usuarios: n(at.usuarios_ativos),
-var_usuarios: n(at.usuarios_ativos) / n(an.usuarios_ativos) - 1,
+var_usuarios: n(an.usuarios_ativos) ? razao(at.usuarios_ativos, an.usuarios_ativos) - 1 : 0,
 conf_por_usuario: Math.round(cpu(at) * 10) / 10,
-var_conf: cpu(at) / cpu(an) - 1,
+var_conf: cpu(an) ? cpu(at) / cpu(an) - 1 : 0,
 divergencias: n(at.divergencias),
 itens: n(at.itens_conferidos),
-taxa_div: n(at.divergencias) / n(at.itens_conferidos),
+taxa_div: razao(at.divergencias, at.itens_conferidos),
 cobrado: n(at.cobrado_a_mais),
-var_cobrado: n(at.cobrado_a_mais) / n(an.cobrado_a_mais) - 1
+var_cobrado: n(an.cobrado_a_mais) ? n(at.cobrado_a_mais) / n(an.cobrado_a_mais) - 1 : 0
 }];
 }
 });
@@ -121,14 +122,14 @@ hide() { tt.hidden = true; }
 
 window.cpEmpty = (el, d) => {
 el.replaceChildren();
-if (d.status === 'error') { const p = document.createElement('div'); p.className = 'cp-fail'; p.textContent = 'Não carregou.'; el.appendChild(p); }
+{ const p = document.createElement('div'); p.className = 'cp-fail'; p.textContent = d.status === 'error' ? 'Não carregou.' : 'Ainda sem dados.'; el.appendChild(p); }
 };
 
 window.cpVBars = (el, rows, o) => {
 el.replaceChildren();
 const W = el.clientWidth || 400, H = o.H;
 const svg = d3.select(el).append('svg').attr('width', '100%').attr('viewBox', `0 0 ${W} ${H}`).attr('role', 'img').attr('aria-label', o.aria);
-const y = d3.scaleLinear().domain([0, d3.max(rows, (r) => r.v) * 1.12 || 1]).nice().range([H - 30, 10]);
+const y = d3.scaleLinear().domain([0, d3.max(rows, (r) => r.v) * 1.12 || o.vazio || 1]).nice().range([H - 30, 10]);
 const yt = svg.append('g').call(d3.axisLeft(y).ticks(o.ticks || 4).tickFormat(o.fmtAxis).tickSize(0));
 let ml = 0; yt.selectAll('text').each(function () { ml = Math.max(ml, this.getComputedTextLength()); });
 ml = Math.ceil(ml) + 14;
@@ -165,7 +166,7 @@ if (d.status !== 'ok' || !d.data.length) { cpEmpty(el, d); return; }
 const rows = d.data.map((r) => ({ t: cpParse(r.semana), v: +r.cobrado_a_mais }))
 .sort((a, b) => a.t - b.t).map((r) => ({ ...r, label: cpDay(r.t) }));
 cpVBars(el, rows, {
-H: 270, hi: rows.length - 1, pad: 0.45,
+H: 270, hi: rows.length - 1, pad: 0.45, vazio: 100,
 aria: 'Barras do valor cobrado a mais por semana, em reais, com a última semana em destaque',
 fmtAxis: (v) => cpBRL0.format(v), fmtVal: (v) => cpBRL0.format(v),
 tip: (r) => [['', 'Semana de ' + r.label], ['Cobrado a mais', cpBRL.format(r.v)]]
@@ -1042,11 +1043,7 @@ guardaLocal();
 }
 }
 const EX = [
-[3, 'reuniao', 'Alinhar a semana com o time', '09:00', '10:00'], [5, 'conteudo', 'Subir a arte da promoção da semana', '14:00', null],
-[7, 'promocao', 'Começa uma promoção de exemplo', null, null], [10, 'evento', 'Data comemorativa: post especial', null, null],
-[12, 'reuniao', 'Conversa com uma rede parceira', '15:30', '16:30'], [14, 'conteudo', 'Revisar fotos denunciadas', '11:00', null],
-[18, 'promocao', 'Acaba uma promoção de exemplo', null, null], [20, 'reuniao', 'Revisar os números da semana', '10:00', '11:00'],
-[24, 'evento', 'Véspera de feriado: avisar os usuários', null, null], [27, 'conteudo', 'Trocar o tema da abertura', '08:30', null]
+[10, 'evento', 'Exemplo: data comemorativa, post especial', null, null]
 ];
 const exemplosDoMes = (y, m) => EX.map(([d, t, ti, h1, h2], i) => ({ id: 'ex-' + y + '-' + m + '-' + i, data: iso(new Date(y, m, d)), titulo: ti, tipo: t, hora_ini: h1, hora_fim: h2, nota: null, setor: null, feito: false, ex: true }));
 const todos = () => {

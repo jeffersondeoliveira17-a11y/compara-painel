@@ -557,7 +557,7 @@ if (c === 2) return IMF(dia ? 'nuvem-sol' : 'lua-nuvem');
 if (c >= 95) return '<g transform="translate(8 1) scale(.84)">' + IM('nuvem-chuva', 0, 0, 100, 100) + IM('raio', 13, 52, 33, 51) + '</g>';
 if (c >= 80 && c <= 82) return IMF(dia ? 'sol-nuvem-chuva' : 'lua-nuvem-chuva');
 if (c >= 51 && c <= 82) return IMF('nuvem-chuva');
-return '<g transform="translate(50 55.9) scale(.79) translate(-50 -55.9)">' + IMF('nuvem') + '</g>'; // a nuvem sozinha é 21% maior que a da chuva: .79 deixa as duas com a mesma largura e nos mesmos limites
+return '<g transform="translate(10.4 0)">' + IMF('nuvem') + '</g>'; // tamanho original; deslocada 7 px para a direita: a borda esquerda para onde a nuvem de chuva para (limite marcado)
 };
 const TXT = (c) => c === 0 ? 'Céu limpo' : c === 1 ? 'Quase limpo' : c === 2 ? 'Parcialmente nublado' : c === 3 ? 'Nublado' : c < 50 ? 'Neblina' : c < 60 ? 'Garoa' : c < 70 ? 'Chuva' : c < 80 ? 'Neve' : c < 90 ? 'Pancadas de chuva' : 'Tempestade';
 const DIR = ['N', 'NE', 'L', 'SE', 'S', 'SO', 'O', 'NO'];

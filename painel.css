@@ -559,3 +559,7 @@ body{padding:0!important;background:var(--color-panel,#f5f5f5)}
 
 /* guias do Jefferson (19/12): 24° alinhado ao texto da data e da Sensação (14px para a direita); nuvem fica onde estava */
 @media (min-width:761px){.cp-clima .cl-n{margin-left:13px}.cp-clima .cl-t svg#cl-i{margin-left:-14px}}
+
+/* Setores: título e frase alinhados ao texto de dentro dos cartões (guia amarela do Jefferson, 20/12) */
+#setores .cp-head2>div:first-child{padding-left:20px}
+#setores .cp-sc{padding-left:20px}

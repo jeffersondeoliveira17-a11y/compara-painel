@@ -1282,7 +1282,7 @@ let fechado = '';
 const slot = () => { const d = new Date(); return d.toDateString() + '-' + d.getHours(); };
 // 9 grãos de areia (quadradinhos [linha, coluna] no desenho de 21 x 21). Em cima eles formam um montinho assentado no funil; a cada intervalo o grão do fundo passa pelo gargalo
 // e o montinho desliza para tapar o buraco (gravidade: cai reto ou escorrega na diagonal), sem nada flutuando. Embaixo o montinho cresce do centro para os lados.
-const LARG = { 8: [8, 12], 9: [9, 11], 10: [10, 10] }; // faixa de colunas do vidro por linha (o gargalo, linhas 10 e 11, só tem a coluna 10)
+const LARG = { 7: [7, 13], 8: [8, 12], 9: [9, 11], 10: [10, 10] }; // faixa de colunas do vidro por linha (o gargalo, linhas 10 e 11, só tem a coluna 10)
 const livre = (s, r, c) => LARG[r] && c >= LARG[r][0] && c <= LARG[r][1] && !s.has(r * 100 + c);
 const gravidade = (s, k) => { // um passo: cada grão cai reto se puder, senão escorrega na diagonal; devolve false se nada mexeu
 let mexeu = false; const n = new Set(s); // ordem: laterais primeiro (diagonal), assim abre-se uma covinha no meio e o topo do montinho só desce quando precisa
@@ -1290,20 +1290,20 @@ let mexeu = false; const n = new Set(s); // ordem: laterais primeiro (diagonal),
 if (livre(n, r + 1, c)) dest = [r + 1, c]; else { const lado = (k + r) % 2 ? [-1, 1] : [1, -1]; for (const d of lado) if (livre(n, r + 1, c + d)) { dest = [r + 1, c + d]; break; } }
 if (dest) { n.delete(v); n.add(dest[0] * 100 + dest[1]); mexeu = true; } });
 s.clear(); n.forEach((v) => s.add(v)); return mexeu; };
-const BAIXO = [[17, 10], [17, 9], [17, 11], [17, 8], [17, 12], [16, 10], [16, 9], [16, 11], [15, 10]]; // triângulo de areia apoiado no fundo do vidro (base na linha 17)
+const BAIXO = [[17, 10], [17, 9], [17, 11], [17, 8], [17, 12], [17, 7], [17, 13], [16, 10], [16, 9], [16, 11], [16, 8], [16, 12], [15, 10], [15, 9], [15, 11], [14, 10]]; // 16 grãos: triângulo de areia apoiado no fundo do vidro (base de 7 na linha 17)
 const DT = (T - VIRA - QUEDA) / BAIXO.length; // intervalo entre os grãos: o último passa pelo gargalo aos 59,14 s
-const LINHA = []; { const s = new Set([9, 10, 11].map((c) => 900 + c).concat([8, 9, 10, 11, 12].map((c) => 800 + c), [1010])); // em cima: triângulo de ponta para baixo que enche o funil (5 + 3 + 1 grãos) LINHA.push({ t: 0, s: new Set(s) });
-for (let k = 0; k < BAIXO.length; k++) { const t0 = (k + 1) * DT; [1010, 910, 909, 911, 810, 809, 811, 808, 812].some((v) => s.delete(v)); LINHA.push({ t: t0, s: new Set(s) }); for (let j = 1; j < 12 && gravidade(s, k); j++) LINHA.push({ t: t0 + j * 0.12, s: new Set(s) }); } } // linha do tempo do montinho de cima
+const LINHA = []; { const s = new Set([9, 10, 11].map((c) => 900 + c).concat([8, 9, 10, 11, 12].map((c) => 800 + c), [7, 8, 9, 10, 11, 12, 13].map((c) => 700 + c), [1010])); // em cima: triângulo de ponta para baixo que enche o funil (7 + 5 + 3 + 1 = 16 grãos) LINHA.push({ t: 0, s: new Set(s) });
+for (let k = 0; k < BAIXO.length; k++) { const t0 = (k + 1) * DT; [1010, 910, 909, 911, 810, 809, 811, 808, 812, 710, 709, 711, 708, 712, 707, 713].some((v) => s.delete(v)); LINHA.push({ t: t0, s: new Set(s) }); for (let j = 1; j < 12 && gravidade(s, k); j++) LINHA.push({ t: t0 + j * 0.12, s: new Set(s) }); } } // linha do tempo do montinho de cima
 const pix = (r, c) => g.fillRect(c, r, 1, 1);
 const desenha = (u) => {
 if (!(sp.complete && sp.naturalWidth)) return;
 g.clearRect(0, 0, 21, 21);
 const fim = T - VIRA;
-if (u >= fim) { const q = 20 + Math.min(8, Math.floor((u - fim) / VIRA * 9)); if (q < 27) { g.drawImage(sp, q * 21, 0, 21, 21, 0, 0, 21, 21); return; } u = 0; } // virando (GIF original, areia recolorida); nos 2 últimos quadros a areia já assentou no funil
+if (u >= fim) { const q = 20 + Math.min(8, Math.floor((u - fim) / VIRA * 9)); if (q < 27) { g.drawImage(sp, q * 21, 0, 21, 21, 0, 0, 21, 21); const im = g.getImageData(0, 0, 21, 21), d = im.data; for (let i = 0; i < d.length; i += 4) if (d[i + 3] > 0 && d[i] > 200 && d[i + 2] < 140) { d[i] = d[i + 1] = d[i + 2] = 255; } g.putImageData(im, 0, 0); return; } /* a areia do GIF tem só 9 grãos: na virada o vidro gira vazio e a areia cai de novo em cima */ u = 0; } // virando (GIF original, areia recolorida); nos 2 últimos quadros a areia já assentou no funil
 g.drawImage(sp, 28 * 21, 0, 21, 21, 0, 0, 21, 21); // vidro (o quadro 28 traz a areia do alto: apagada abaixo)
 g.fillStyle = '#fff'; [[5, 8], [5, 9], [5, 10], [5, 11], [5, 12], [6, 9], [6, 10], [6, 11], [7, 10]].forEach(([r, c]) => pix(r, c));
 g.fillStyle = '#f2a33a'; // areia cor de areia: em preto ela se confundia com as paredes do funil
-let ev = LINHA[0]; for (const e of LINHA) if (e.t <= u) ev = e; if (u < 0.36) { const off = Math.min(3, Math.floor(u / 0.12)); [[5, 8], [5, 9], [5, 10], [5, 11], [5, 12], [6, 9], [6, 10], [6, 11], [7, 10]].forEach(([r, c]) => pix(r + off, c)); } else ev.s.forEach((v) => pix(Math.floor(v / 100), v % 100)); // em cima: o triângulo do GIF desce até encaixar no funil; depois a areia escorre
+let ev = LINHA[0]; for (const e of LINHA) if (e.t <= u) ev = e; if (u < 0.36) { const off = Math.min(3, Math.floor(u / 0.12)); [[4, 7], [4, 8], [4, 9], [4, 10], [4, 11], [4, 12], [4, 13], [5, 8], [5, 9], [5, 10], [5, 11], [5, 12], [6, 9], [6, 10], [6, 11], [7, 10]].forEach(([r, c]) => pix(r + off, c)); } else ev.s.forEach((v) => pix(Math.floor(v / 100), v % 100)); // em cima: o triângulo do GIF desce até encaixar no funil; depois a areia escorre
 for (let k = 0; k < BAIXO.length; k++) { const sai = (k + 1) * DT; if (u >= sai + QUEDA) pix(BAIXO[k][0], BAIXO[k][1]); else if (u >= sai) { const topo = Math.min(18, ...BAIXO.slice(0, k).filter((b) => b[1] === 10).map((b) => b[0])), n = topo - 11; pix(11 + Math.min(n - 1, Math.floor((u - sai) / QUEDA * n)), 10); } } // grão caindo e montinho de baixo
 };
 window.cpAmpAgora = () => { const d = new Date(), t = (d.getMinutes() * 60 + d.getSeconds() + d.getMilliseconds() / 1000) % 150; return t >= 30 ? t - 30 : -1; }; // ciclo de 150 s: -1 = hora da pausa (30 s); senão, segundos da ampulheta (0 a 120: ela vira uma vez por minuto)
